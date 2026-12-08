@@ -1,0 +1,12 @@
+model,terms,edf,AIC,delta_AIC
+energy_x_hours_since_sunrise,"te(dni, hours_since_sunrise, k = c(5, 5))",104.00112631393225,5691.213934335614,0
+energy_x_cumulative,"te(dni, cum_energy, k = c(5, 5))",104.19659037698501,5692.943760785414,1.7298264498003846
+energy_hours_since_sunrise,"s(dni, k = 6) + s(hours_since_sunrise, k = 6)",102.95467444373955,5698.81518640438,7.601252068766371
+energy_cumulative,"s(dni, k = 6) + s(cum_energy, k = 6)",101.42772317948112,5710.2365113248125,19.02257698919857
+energy_by_period,"period + s(dni, by = period, k = 6)",104.06506586824788,5711.950520092952,20.736585757337707
+energy_cumulative_period,"s(dni, k = 6) + s(cum_energy, k = 6) + period",102.36354833514295,5712.013093568438,20.799159232824422
+energy_x_temperature,"s(dni, k = 6) + s(mean_temperature_c, k = 5) + ti(dni, mean_temperature_c, k = c(5, 5))",108.58253369683837,5766.776521384355,75.56258704874108
+energy_period,"s(dni, k = 6) + period",98.52565704714065,5783.755693471131,92.54175913551717
+elevation,"s(elevation, k = 6)",100.10856090690007,5820.0052861805825,128.79135184496863
+energy,"s(dni, k = 6)",98.05893136023975,5828.370231589848,137.15629725423423
+energy_linear,dni100,96.67740206514948,5835.492687362524,144.27875302690973
