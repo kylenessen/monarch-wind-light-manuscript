@@ -56,48 +56,54 @@ def solar_position(ts_local, lat, lon):
     return elevation, hour_angle
 
 
-d = pd.read_csv(
-    ROOT / "data/release/classifications.csv",
-    na_values="NULL",
-    parse_dates=["timestamp"],
-)
-dep = pd.read_csv(ROOT / "data/release/deployments.csv", na_values="NULL")
-d = d.merge(dep[["deployment_id", "latitude", "longitude"]], on="deployment_id")
 
-d["elevation"], d["hour_angle"] = solar_position(
-    d.timestamp, d.latitude.to_numpy(), d.longitude.to_numpy()
-)
-d = d[d.elevation > 0].copy()
-d["half"] = np.where(d.hour_angle < 0, "Morning", "Afternoon")
+def main():
+    d = pd.read_csv(
+        ROOT / "data/release/classifications.csv",
+        na_values="NULL",
+        parse_dates=["timestamp"],
+    )
+    dep = pd.read_csv(ROOT / "data/release/deployments.csv", na_values="NULL")
+    d = d.merge(dep[["deployment_id", "latitude", "longitude"]], on="deployment_id")
 
-step = 5
-d["elev_bin"] = (d.elevation // step) * step
-g = (
-    d.groupby(["half", "elev_bin"])
-    .agg(photos=("image_filename", "size"),
-         sun_bi_per_photo=("sun_exposed_butterfly_index", "mean"))
-    .reset_index()
-)
-g = g[g.photos >= 20]
+    d["elevation"], d["hour_angle"] = solar_position(
+        d.timestamp, d.latitude.to_numpy(), d.longitude.to_numpy()
+    )
+    d = d[d.elevation > 0].copy()
+    d["half"] = np.where(d.hour_angle < 0, "Morning", "Afternoon")
 
-colors = {"Morning": "#d98a1c", "Afternoon": "#3a6ea5"}
-fig, ax = plt.subplots(figsize=(7, 3.8))
-for half in ("Morning", "Afternoon"):
-    s = g[g.half == half]
-    x = s.elev_bin + step / 2
-    ax.plot(x, s.sun_bi_per_photo, "o-", color=colors[half], lw=2, ms=5)
-    last = s.iloc[s.elev_bin.argmax()]
-    ax.text(last.elev_bin + step / 2 + 0.6, last.sun_bi_per_photo, half,
-            color=colors[half], va="center", fontsize=10)
-ax.set_xlabel("Sun elevation (degrees above horizon)")
-ax.set_ylabel("Sun-exposed BI per photo")
-ax.set_xlim(0, 42)
-ax.set_ylim(bottom=0)
-ax.spines[["top", "right"]].set_visible(False)
-fig.tight_layout()
-fig.savefig(OUT, dpi=200)
+    step = 5
+    d["elev_bin"] = (d.elevation // step) * step
+    g = (
+        d.groupby(["half", "elev_bin"])
+        .agg(photos=("image_filename", "size"),
+             sun_bi_per_photo=("sun_exposed_butterfly_index", "mean"))
+        .reset_index()
+    )
+    g = g[g.photos >= 20]
 
-print(g.pivot(index="elev_bin", columns="half", values=["photos", "sun_bi_per_photo"]).round(2))
-print("max elevation", d.elevation.max().round(1))
-noon = d.loc[d.hour_angle.abs().idxmin()]
-print("example near solar noon:", noon.timestamp, round(noon.hour_angle, 2))
+    colors = {"Morning": "#d98a1c", "Afternoon": "#3a6ea5"}
+    fig, ax = plt.subplots(figsize=(7, 3.8))
+    for half in ("Morning", "Afternoon"):
+        s = g[g.half == half]
+        x = s.elev_bin + step / 2
+        ax.plot(x, s.sun_bi_per_photo, "o-", color=colors[half], lw=2, ms=5)
+        last = s.iloc[s.elev_bin.argmax()]
+        ax.text(last.elev_bin + step / 2 + 0.6, last.sun_bi_per_photo, half,
+                color=colors[half], va="center", fontsize=10)
+    ax.set_xlabel("Sun elevation (degrees above horizon)")
+    ax.set_ylabel("Sun-exposed BI per photo")
+    ax.set_xlim(0, 42)
+    ax.set_ylim(bottom=0)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(OUT, dpi=200)
+
+    print(g.pivot(index="elev_bin", columns="half", values=["photos", "sun_bi_per_photo"]).round(2))
+    print("max elevation", d.elevation.max().round(1))
+    noon = d.loc[d.hour_angle.abs().idxmin()]
+    print("example near solar noon:", noon.timestamp, round(noon.hour_angle, 2))
+
+
+if __name__ == "__main__":
+    main()
