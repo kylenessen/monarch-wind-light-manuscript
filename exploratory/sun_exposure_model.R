@@ -10,6 +10,7 @@
 #   M0  elevation only: s(elevation) + s(log1p(total BI)) + wind
 #   M1  M0 + morning/afternoon
 #   M2  separate elevation curves for morning and afternoon
+#   M3  M0 + a smooth of hours since sunrise (continuous, free to be asymmetric)
 #   T*  the same with s(temperature) added
 #
 # Run prepare_sun_model.py first. Not part of the manuscript analysis.
@@ -44,6 +45,7 @@ forms <- list(
   M0 = paste("sun ~ s(elevation, k = 6) +", base, "+", re),
   M1 = paste("sun ~ period + s(elevation, k = 6) +", base, "+", re),
   M2 = paste("sun ~ period + s(elevation, by = period, k = 6) +", base, "+", re),
+  M3 = paste("sun ~ s(elevation, k = 6) + s(hours_since_sunrise, k = 8) +", base, "+", re),
   T0 = paste("sun ~ s(elevation, k = 6) +", base, "+", temp, "+", re),
   T1 = paste("sun ~ period + s(elevation, k = 6) +", base, "+", temp, "+", re),
   T2 = paste("sun ~ period + s(elevation, by = period, k = 6) +", base, "+", temp, "+", re)
@@ -105,6 +107,9 @@ grid <- read_csv(file.path(out_dir, "sun_model_grid.csv"), show_col_types = FALS
     deployment_day_id = d$deployment_day_id[1]
   )
 reml$M0 <- fit(forms$M0, "REML")
+reml$M3 <- fit(forms$M3, "REML")
+cat("\nContinuous time model (M3)\n")
+print(summary(reml$M3)$s.table)
 predict_curve <- function(model, label) {
   p <- predict(model, grid, type = "link", se.fit = TRUE,
                exclude = c("s(deployment_id)", "s(deployment_day_id)"))
@@ -115,7 +120,7 @@ predict_curve <- function(model, label) {
 }
 curves <- bind_rows(
   predict_curve(reml$M0, "Sun elevation only"),
-  predict_curve(reml$M2, "Separate morning and afternoon curves")
+  predict_curve(reml$M3, "Sun elevation + time since sunrise")
 )
 write_csv(curves, file.path(out_dir, "sun_model_predictions.csv"))
 write_csv(cmp, file.path(out_dir, "sun_model_comparison.csv"))
@@ -138,9 +143,9 @@ ratio_curve <- ratio_grid %>%
   transmute(elevation, ratio = exp(est), low = exp(est - 1.96 * se), high = exp(est + 1.96 * se))
 write_csv(ratio_curve, file.path(out_dir, "sun_model_ratio_by_elevation.csv"))
 
-cols <- c("Sun elevation only" = "#8a8a8a", "Separate morning and afternoon curves" = "#d98a1c")
+cols <- c("Sun elevation only" = "#8a8a8a", "Sun elevation + time since sunrise" = "#d98a1c")
 pe <- period_effect %>% filter(model == "M1")
-ga <- ggplot(curves, aes(clock_hour, fit, color = model, group = interaction(model, period))) +
+ga <- ggplot(curves, aes(clock_hour, fit, color = model)) +
   geom_line(linewidth = 1.1) +
   scale_color_manual(values = cols, name = NULL) +
   scale_x_continuous(breaks = 7:17, labels = sprintf("%02d:00", 7:17)) +
