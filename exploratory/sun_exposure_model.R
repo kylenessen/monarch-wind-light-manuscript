@@ -145,24 +145,15 @@ ga <- ggplot(curves, aes(clock_hour, fit, color = model, group = interaction(mod
   scale_color_manual(values = cols, name = NULL) +
   scale_x_continuous(breaks = 7:17, labels = sprintf("%02d:00", 7:17)) +
   labs(x = "Time of day", y = "Predicted sun-exposed\nBI per photo",
-       title = "A. Predicted through a mid-season day, other variables at typical values") +
+       title = "Predicted through a mid-season day, other variables at typical values") +
   theme_classic(base_size = 10) +
   theme(legend.position = "top", legend.justification = "left",
         axis.text.x = element_text(angle = 45, hjust = 1),
         plot.title = element_text(size = 10))
-gb <- ggplot(ratio_curve, aes(elevation, ratio)) +
-  geom_hline(yintercept = 1, color = "#8a8a8a", linetype = "dashed") +
-  geom_ribbon(aes(ymin = low, ymax = high), fill = "#d98a1c", alpha = 0.2) +
-  geom_line(color = "#d98a1c", linewidth = 1.1) +
-  scale_y_log10(breaks = c(0.125, 0.25, 0.5, 1, 2, 4, 8, 16), labels = c("1/8", "1/4", "1/2", "1", "2", "4", "8", "16")) +
-  labs(x = "Sun elevation (degrees)", y = "Morning / afternoon\n(log scale)",
-       title = sprintf(paste0("B. Morning relative to afternoon at the same sun elevation, ",
-                              "%.1f times on average (95%% CI %.1f to %.1f)"),
-                       pe$ratio, pe$low, pe$high)) +
-  theme_classic(base_size = 10) +
-  theme(plot.title = element_text(size = 10))
-ggsave(here("exploratory", "sun_exposure_model.png"), ga / gb,
-       width = 7.5, height = 6.5, dpi = 200)
+# The morning / afternoon ratio by elevation is kept in
+# sun_model_ratio_by_elevation.csv but not plotted.
+ggsave(here("exploratory", "sun_exposure_model.png"), ga,
+       width = 7.5, height = 3.8, dpi = 200)
 
 # Basic Tweedie check: observed vs expected share of zeros.
 p0 <- exp(-(fitted(reml$M1)^(2 - reml$M1$family$getTheta(TRUE))) /
